@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ojos que ven sin querer ver — Audiolibro Interactivo</title>
+
+  <!-- Tailwind CSS vía CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Tipografía: Lora para el relato (editorial), Inter para controles -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    :root {
+      --ink: #f8fafc;
+      --muted: #94a3b8;
+      --panel: #0f172a;
+      --border: #334155;
+      --accent: #8b5cf6;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #0b0f19;
+      color: var(--ink);
+      font-family: "Inter", sans-serif;
+      overflow-x: hidden;
+    }
+
+    .font-editorial {
+      font-family: "Lora", serif;
+    }
+    .font-ui {
+      font-family: "Inter", sans-serif;
+    }
+
+    /* --- Estilo diferenciado: cuaderno de Mateo --- */
+    .notebook-block {
+      position: relative;
+      background: linear-gradient(
+        180deg,
+        rgba(30, 41, 59, 0.55) 0%,
+        rgba(15, 23, 42, 0.55) 100%
+      );
+      border: 1px solid rgba(139, 92, 246, 0.18);
+      border-left: 3px solid rgba(139, 92, 246, 0.55);
+      border-radius: 10px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .notebook-block::before {
+      content: "✎";
+      position: absolute;
+      top: -10px;
+      left: 16px;
+      background: #0b0f19;
+      color: #8b5cf6;
+      font-size: 0.6rem;
+      padding: 0 6px;
+      letter-spacing: 0.05em;
+      font-family: "Inter", sans-serif;
+    }
+
+    /* --- Bloques de texto --- */
+    .story-block {
+      cursor: pointer;
+      transition: all 0.35s ease;
+      border-radius: 8px;
+      border: 1px solid transparent;
+    }
+
+    .story-block:hover {
+      border-color: rgba(139, 92, 246, 0.25);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .story-block.narrator p {
+      line-height: 1.75;
+    }
+
+    /* Atenuación de párrafos inactivos */
+    .dimmed {
+      opacity: 0.5;
+      filter: grayscale(0.4);
+      transition: all 0.4s ease;
+    }
+
+    /* Resaltado del párrafo activo */
+    .active-block {
+      border-color: rgba(139, 92, 246, 0.5);
+      background: linear-gradient(
+        90deg,
+        rgba(139, 92, 246, 0.12) 0%,
+        transparent 100%
+      );
+      box-shadow: 0 0 24px rgba(139, 92, 246, 0.12);
+      opacity: 1;
+      filter: grayscale(0);
+    }
+
+    /* Elementos de audio nativos ocultos */
+    audio {
+      display: none !important;
+    }
+
+    /* Scrollbar personalizada */
+    ::-webkit-scrollbar {
+      width: 10px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0f19;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 6px;
+      border: 2px solid #0b0f19;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Botones circulares */
+    .btn-circle {
+      transition: transform 0.15s, background 0.2s, border-color 0.2s;
+    }
+    .btn-circle:active {
+      transform: scale(0.92);
+    }
+
+    /* Botón de música de fondo */
+    .btn-bg {
+      transition: opacity 0.2s, transform 0.15s;
+    }
+    .btn-bg:active {
+      transform: scale(0.92);
+    }
+    .btn-bg.muted {
+      opacity: 0.45;
+    }
+
+    /* Animación de aparición escalonada */
+    .story-block {
+      opacity: 0;
+      transform: translateY(12px);
+      animation: fadeUp 0.6s ease forwards;
+    }
+    @keyframes fadeUp {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .story-block:nth-child(2) {
+      animation-delay: 0.1s;
+    }
+    .story-block:nth-child(3) {
+      animation-delay: 0.2s;
+    }
+    .story-block:nth-child(4) {
+      animation-delay: 0.3s;
+    }
+    .story-block:nth-child(5) {
+      animation-delay: 0.4s;
+    }
+    .story-block:nth-child(6) {
+      animation-delay: 0.5s;
+    }
+    .story-block:nth-child(7) {
+      animation-delay: 0.6s;
+    }
+    .story-block:nth-child(8) {
+      animation-delay: 0.7s;
+    }
+    .story-block:nth-child(9) {
+      animation-delay: 0.8s;
+    }
+    .story-block:nth-child(10) {
+      animation-delay: 0.9s;
+    }
+    .story-block:nth-child(11) {
+      animation-delay: 1s;
+    }
+
+    .missing-audio {
+      color: #ef4444;
+      font-size: 0.75rem;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col relative selection:bg-purple-500/30 selection:text-white">
+
+  <!-- Cabecera superior -->
+  <header
+    class="fixed top-0 left-0 right-0 h-16 bg-slate-900/80 backdrop-blur-md border-b border-slate-700 z-40 flex items-center justify-between px-6 lg:px-8"
+  >
+    <div class="flex items-center gap-3">
+      <div
+        class="w-8 h-8 rounded bg-gradient-to-br from-slate-700 to-purple-600 flex items-center justify-center font-ui font-bold text-xs tracking-wider"
+      >
+        O
+      </div>
+      <div>
+        <div class="font-ui font-bold text-sm tracking-tight">
+          Ojos que ven sin querer ver
+        </div>
+        <div class="text-xs text-slate-400">
+          Audiolibro interactivo · Proyecto académico
+        </div>
+      </div>
+    </div>
+    <button
+      id="menuBtn"
+      class="font-ui text-sm font-medium text-slate-300 hover:text-white px-3 py-1.5 rounded border border-slate-700 hover:border-slate-500 transition"
+    >
+      Controles
+    </button>
+  </header>
+
+  <!-- Portada con imagen pública -->
+  <section
+    class="relative h-64 md:h-80 w-full overflow-hidden shrink-0"
+  >
+    <img
+      src="https://picsum.photos/id/10/1600/600"
+      alt="Portada del relato"
+      class="w-full h-full object-cover opacity-50 grayscale brightness-50"
+    />
+    <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-transparent/30"></div>
+    <div class="absolute inset-0 flex items-end justify-start px-8 pb-8 z-10">
+      <h1 class="font-editorial text-3xl md:text-5xl text-white italic tracking-tight leading-tight shadow-md">
+        Ojos que ven sin querer ver
+      </h1>
+    </div>
+    <div class="absolute inset-0 bg-slate-900/30"></div>
+  </section>
+
+  <!-- Imagen pública decorativa entre secciones -->
+  <div class="w-full">
+    <img
+      src="https://picsum.photos/id/100/1000/300"
+      alt="Decorativa"
+      class="w-full h-auto opacity-20 grayscale block mx-auto my-4"
+    />
+  </div>
+
+  <!-- Área principal de lectura -->
+  <main class="pt-4 pb-32 px-4 lg:px-8 max-w-2xl mx-auto flex-grow relative">
+    <div id="reader" class="space-y-6">
+      <!-- Los bloques se inyectan mediante JS -->
+    </div>
+
+    <div class="mt-14 pt-8 border-t border-slate-800 text-center">
+      <p class="font-ui text-xs text-slate-500 uppercase tracking-widest">
+        Fin del relato
+      </p>
+    </div>
+
+    <!-- Imagen pública decorativa al final -->
+    <div class="mt-10">
+      <img
+        src="https://picsum.photos/id/1000/800/400"
+        alt="Cierre"
+        class="w-full h-auto opacity-15 grayscale block mx-auto rounded-lg"
+      />
+    </div>
+  </main>
+
+  <!-- Barra de reproductor inferior (siempre visible) -->
+  <div
+    class="fixed bottom-0 left-0 right-0 h-20 bg-slate-900/90 backdrop-blur-md border-t border-slate-700 z-50 flex items-center justify-between px-6 lg:px-8"
+  >
+    <div class="flex items-center gap-4 flex-1 max-w-xl">
+      <button
+        id="btnPrev"
+        class="btn-circle w-10 h-10 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-700"
+        title="Anterior"
+      >
+        ‹
+      </button>
+      <button
+        id="btnPlay"
+        class="btn-circle w-12 h-12 rounded-full bg-purple-600 flex items-center justify-center text-white shadow-lg shadow-purple-900/40 hover:bg-purple-500"
+        title="Reproducir / Pausar"
+      >
+        ▶
+      </button>
+      <button
+        id="btnNext"
+        class="btn-circle w-10 h-10 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-700"
+        title="Siguiente"
+      >
+        ›
+      </button>
+    </div>
+
+    <div class="flex-1 max-w-lg mx-4">
+      <div class="flex items-center gap-2 text-xs text-slate-500 font-ui mb-1">
+        <span id="currTime">0:00</span>
+        <span id="durTime">/ 0:00</span>
+      </div>
+      <input
+        type="range"
+        id="progress"
+        min="0"
+        max="100"
+        value="0"
+        class="w-full accent-purple-600 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer"
+      />
+    </div>
+
+    <div class="flex items-center gap-3">
+      <span
+        id="statusText"
+        class="text-xs text-slate-500 font-ui w-24 text-right hidden sm:block"
+      >
+        —
+      </span>
+      <!-- Control de música de fondo -->
+      <button
+        id="btnBgMusic"
+        class="btn-bg w-9 h-9 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-400 hover:text-white hover:border-slate-500"
+        title="Volumen de la música de fondo"
+        aria-label="Abrir control de volumen de la música de fondo"
+        aria-expanded="false"
+        aria-controls="bgVolumePanel"
+      >
+        ♪
+      </button>
+    </div>
+  </div>
+
+  <!-- Panel lateral: control de volumen de la música de fondo -->
+  <div
+    id="bgVolumePanel"
+    class="fixed right-4 sm:right-6 bottom-24 z-50 w-56 rounded-xl bg-slate-900/95 backdrop-blur-md border border-slate-700 shadow-xl p-4 font-ui opacity-0 translate-x-4 pointer-events-none transition-all duration-300"
+    role="dialog"
+    aria-label="Control de volumen de la música de fondo"
+  >
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-[10px] uppercase tracking-widest text-slate-400">
+        Música de fondo
+      </span>
+      <button
+        id="btnBgMute"
+        class="btn-bg w-7 h-7 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-400 hover:text-white hover:border-slate-500 text-xs"
+        title="Silenciar / reactivar"
+        aria-label="Silenciar o reactivar la música de fondo"
+      >
+        🔊
+      </button>
+    </div>
+    <input
+      type="range"
+      id="bgVolume"
+      min="0"
+      max="100"
+      value="40"
+      class="w-full accent-purple-600 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer"
+      aria-label="Volumen de la música de fondo"
+    />
+    <div class="flex justify-between text-[10px] text-slate-500 mt-1 font-ui">
+      <span>0</span>
+      <span id="bgVolumeVal" class="text-purple-300">40%</span>
+      <span>100</span>
+    </div>
+  </div>
+
+  <!-- Elementos de audio -->
+  <audio id="audio" preload="metadata" src=""></audio>
+  <audio id="bgAudio" loop src="./fondo.mp3"></audio>
+
+  <script>
+    /* ------------------------------------------------------------------ */
+    /*  CONFIGURACIÓN DE AUDIO                                            */
+    /*  Cambia AUDIO_EXT a '.m4a', '.ogg' o '.wav' según tus archivos.     */
+    /*  Los archivos deben llamarse en minúsculas: vc1.mp3, vc2.mp3, etc. */
+    /* ------------------------------------------------------------------ */
+    const AUDIO_EXT = ".mp3";
+
+    const blocks = [
+      {
+        id: "vc1",
+        narrator: true,
+        html: `<p class="font-editorial text-lg md:text-xl leading-relaxed text-slate-200">Mateo tenía veintitrés años, un título universitario recién enmarcado apoyado contra la pared y los ojos irritados de quien lee demasiado tarde en la noche. Para el resto del mundo, era un joven brillante con futuro; para sí mismo, era simplemente alguien que había cometido el error de investigar más de lo necesario sobre cómo funciona realmente la maquinaria humana.</p>`,
+      },
+      {
+        id: "vc2",
+        narrator: true,
+        html: `<p class="font-editorial text-lg md:text-xl leading-relaxed text-slate-200">Aquella mañana se despertó antes de que sonara la alarma. La luz grisácea del amanecer se filtraba por las persianas, iluminando las pilas de libros desordenados sobre su escritorio: filosofía, historia, sociología, biología. Había pasado años devorando páginas buscando respuestas sobre el sentido de la existencia, pero lo único que había encontrado era un catálogo interminable de nuestra propia miseria.</p>`,
+      },
+      {
+        id: "vc3",
+        narrator: true,
+        html: `<p class="font-editorial text-lg md:text-xl leading-relaxed text-slate-200">Sentía un cansancio que no se quitaba durmiendo. Era un hastío profundo, una especie de repulsión silenciosa hacia su propia especie. No podía dejar de pensar en la hipocresía cotidiana: en cómo todos se obligan a cortarse las alas y moldearse dentro de cajas idénticas para encajar en una sociedad que premia la apariencia sobre la verdad; en cómo la gente abandona sus ideales por el simple terror al juicio de una multitud que tampoco sabe hacia dónde camina.</p>`,
+      },
+      {
+        id: "vc4",
+        narrator: true,
+        html: `<p class="font-editorial text-lg md:text-xl leading-relaxed text-slate-200">Se levantó de la cama, caminó hasta su escritorio y tomó un pequeño cuaderno de tapas negras que llevaba meses sin estrenar. Abrió la primera página, destapó un bolígrafo y, sin pensarlo dos veces, comenzó a escribir.</p>`,
+      },
+      {
+        id: "vc5",
+        notebook: true,
+        html: `
+          <p class="font-editorial text-lg md:text-xl leading-relaxed text-slate-300 mb-2">18 de noviembre.</p>
+          <p class="font-editorial text-lg md:text-xl leading-relaxed text-slate-300">Hoy desperté con el mismo nudo en el pecho de los últimos días. Me pregunto qué sentido tiene haber pasado años estudiando en una universidad para entender un mundo que no quiere ser entendido, sino simplemente consumido.</p>
+        `,
+      },
+      {
+        id: "vc6",
+        notebook: true,
+        html: `<p class="font-editorial text-lg md:text-xl leading-relaxed text-slate-300">A veces siento que pertenezco a una raza fallida. Nos llenamos la boca hablando de progreso, de moral y de civilización, pero basta mirar un poco más allá de nuestras ventanas para ver el verdadero rostro de lo que somos. Mientras aquí discutimos sobre trivialidades y nos disfrazamos para agradar a desconocidos, hay niños trabajando hasta el agotamiento en minas y fábricas para sostener la comodidad de otros; hay infancias enteras devoradas por el hambre mientras sobra comida que se tira a la basura por simple cálculo económico. Y allá arriba, en los pedestales de la política, los mismos rostros de siempre reparten promesas vacías, administrando el sufrimiento ajeno como si fueran cifras en un tablero.</p>`,
+      },
+      {
+        id: "vc7",
+        notebook: true,
+        html: `<p class="font-editorial text-lg md:text-xl leading-relaxed text-slate-300">Nos enseñan desde pequeños a agachar la cabeza, a no hacer preguntas incómodas, a cambiar nuestra esencia para no ser señalados. El miedo al rechazo nos convierte en cómplices silenciosos de todo lo que está podrido.</p>`,
+      },
+      {
+        id: "vc8",
+        notebook: true,
+        html: `<p class="font-editorial text-lg md:text-xl leading-relaxed text-slate-300">Pero lo que más me pesa no es solo lo que hacemos nosotros, sino el silencio de quien nos puso aquí.</p>`,
+      },
+      {
+        id: "vc9",
+        notebook: true,
+        optional: true,
+        html: `<p class="font-editorial text-lg md:text-xl leading-relaxed text-slate-300">¿qué clase de experimento somos para Ti? Nos diste la capacidad de amar, sí, pero también sembraste en nuestra naturaleza la codicia, la crueldad y el egoísmo. Nos diste consciencia suficiente para ver el abismo, pero no la sabiduría para evitar caer en él.</p>`,
+      },
+      {
+        id: "vc10",
+        notebook: true,
+        optional: true,
+        html: `<p class="font-editorial text-lg md:text-xl leading-relaxed text-slate-300">¿De qué sirve un Creador omnipotente que observa el incendio con los brazos cruzados bajo la excusa del libre albedrío?</p>`,
+      },
+      {
+        id: "vc11",
+        narrator: true,
+        optional: true,
+        html: `<p class="font-editorial text-lg md:text-xl leading-relaxed text-slate-200">Mateo dejó el bolígrafo sobre la mesa y se quedó mirando la tinta fresca sobre el papel. Afuera, la ciudad comenzaba a despertar con su ruido habitual.</p>`,
+      },
+    ];
+
+    /* ------------------------------------------------------------------ */
+    /*  ESTADO Y REFERENCIAS                                              */
+    /* ------------------------------------------------------------------ */
+    const audioEl = document.getElementById("audio");
+    const bgAudio = document.getElementById("bgAudio");
+    const reader = document.getElementById("reader");
+    const btnPlay = document.getElementById("btnPlay");
+    const btnPrev = document.getElementById("btnPrev");
+    const btnNext = document.getElementById("btnNext");
+    const btnBgMusic = document.getElementById("btnBgMusic");
+    const bgVolumePanel = document.getElementById("bgVolumePanel");
+    const bgVolume = document.getElementById("bgVolume");
+    const bgVolumeVal = document.getElementById("bgVolumeVal");
+    const btnBgMute = document.getElementById("btnBgMute");
+    const progress = document.getElementById("progress");
+    const currTimeEl = document.getElementById("currTime");
+    const durTimeEl = document.getElementById("durTime");
+    const statusText = document.getElementById("statusText");
+
+    let currentIndex = 0;
+    let isPlaying = false;
+    let userStarted = false;
+    let dragging = false;
+    let bgMusicEnabled = true; // la música de fondo arranca activada
+    let bgStarted = false;
+    let bgPanelOpen = false;
+
+    /* ------------------------------------------------------------------ */
+    /*  MÚSICA DE FONDO                                                   */
+    /* ------------------------------------------------------------------ */
+    function setupBgAudio() {
+      bgAudio.volume = parseFloat(bgVolume.value) / 100 || 0.4; // volumen inicial
+      bgAudio.loop = true;
+
+      bgAudio.addEventListener("error", () => {
+        console.warn("fondo.mp3 no disponible o error de carga");
+      });
+    }
+
+    function startBgAudio() {
+      if (bgStarted || !bgMusicEnabled) return;
+      const playPromise = bgAudio.play();
+      if (playPromise !== undefined) {
+        playPromise.catch(() => {
+          // El navegador bloqueó el autoplay; se reintentará en la siguiente interacción
+        });
+      }
+      bgStarted = true;
+      updateBgBtn();
+    }
+
+    function openBgPanel(open) {
+      bgPanelOpen = open;
+      if (open) {
+        bgVolumePanel.classList.remove(
+          "opacity-0",
+          "translate-x-4",
+          "pointer-events-none"
+        );
+        bgVolumePanel.classList.add("opacity-100", "translate-x-0");
+        btnBgMusic.classList.add("text-purple-300", "border-purple-500/60");
+        btnBgMusic.setAttribute("aria-expanded", "true");
+      } else {
+        bgVolumePanel.classList.add(
+          "opacity-0",
+          "translate-x-4",
+          "pointer-events-none"
+        );
+        bgVolumePanel.classList.remove("opacity-100", "translate-x-0");
+        btnBgMusic.setAttribute("aria-expanded", "false");
+        updateBgBtn();
+      }
+    }
+
+    function toggleBgPanel() {
+      openBgPanel(!bgPanelOpen);
+    }
+
+    function updateBgBtn() {
+      if (bgPanelOpen) return; // el panel abierto mantiene el resaltado
+      if (bgMusicEnabled && !bgAudio.muted && !bgAudio.paused) {
+        btnBgMusic.classList.remove("muted");
+        btnBgMusic.classList.add("text-purple-300");
+      } else {
+        btnBgMusic.classList.add("muted");
+        btnBgMusic.classList.remove("text-purple-300");
+      }
+    }
+
+    /* ------------------------------------------------------------------ */
+    /*  CONSTRUCCIÓN DEL DOM                                              */
+    /* ------------------------------------------------------------------ */
+    blocks.forEach((b, i) => {
+      const div = document.createElement("div");
+      div.className = `story-block ${
+        b.notebook ? "notebook-block" : ""
+      } p-6 lg:p-8 text-base md:text-lg`;
+      div.dataset.index = i;
+      div.id = `block-${i}`;
+      div.innerHTML = b.html;
+      reader.appendChild(div);
+    });
+
+    /* ------------------------------------------------------------------ */
+    /*  FUNCIONES PRINCIPALES                                             */
+    /* ------------------------------------------------------------------ */
+
+    function setSrc(index) {
+      if (index < 0 || index >= blocks.length) return;
+      const b = blocks[index];
+      audioEl.src = `./${b.id}${AUDIO_EXT}`;
+      audioEl.load();
+      updateUI();
+    }
+
+    function playIndex(index) {
+      if (index < 0 || index >= blocks.length) return;
+      startBgAudio(); // activa la banda sonora tras la primera interacción
+      currentIndex = index;
+      setSrc(index);
+      const playPromise = audioEl.play();
+      if (playPromise !== undefined) {
+        playPromise.catch(() => {
+          // Autoplay bloqueado por el navegador o archivo no disponible
+        });
+      }
+      isPlaying = true;
+      userStarted = true;
+      updatePlayBtn();
+      highlight(currentIndex);
+      scrollToBlock(currentIndex);
+    }
+
+    function togglePlay() {
+      if (!userStarted) {
+        playIndex(0);
+        return;
+      }
+      startBgAudio();
+      if (audioEl.paused) {
+        audioEl.play();
+        isPlaying = true;
+      } else {
+        audioEl.pause();
+        isPlaying = false;
+      }
+      updatePlayBtn();
+    }
+
+    function next() {
+      const nxt = Math.min(currentIndex + 1, blocks.length - 1);
+      playIndex(nxt);
+    }
+
+    function prev() {
+      const prv = Math.max(currentIndex - 1, 0);
+      playIndex(prv);
+    }
+
+    function highlight(index) {
+      document.querySelectorAll(".story-block").forEach((el, i) => {
+        if (i === index) {
+          el.classList.add("active-block");
+          el.classList.remove("dimmed");
+        } else {
+          el.classList.remove("active-block");
+          el.classList.add("dimmed");
+        }
+      });
+    }
+
+    function clearHighlight() {
+      document.querySelectorAll(".story-block").forEach((el) => {
+        el.classList.remove("active-block", "dimmed");
+      });
+    }
+
+    function scrollToBlock(index) {
+      const el = document.getElementById(`block-${index}`);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+
+    function updatePlayBtn() {
+      btnPlay.innerHTML = isPlaying ? "⏸" : "▶";
+    }
+
+    function formatTime(sec) {
+      if (isNaN(sec)) return "0:00";
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60).toString().padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function updateUI() {
+      currTimeEl.textContent = formatTime(audioEl.currentTime);
+      durTimeEl.textContent = `/ ${formatTime(audioEl.duration)}`;
+      if (!isNaN(audioEl.duration) && audioEl.duration > 0) {
+        progress.max = audioEl.duration;
+        progress.value = audioEl.currentTime;
+      } else {
+        progress.max = 100;
+        progress.value = 0;
+      }
+    }
+
+    /* ------------------------------------------------------------------ */
+    /*  EVENTOS                                                           */
+    /* ------------------------------------------------------------------ */
+    btnPlay.addEventListener("click", togglePlay);
+    btnPrev.addEventListener("click", prev);
+    btnNext.addEventListener("click", next);
+    btnBgMusic.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleBgPanel();
+    });
+
+    // Panel lateral: slider de volumen de la música de fondo
+    bgVolume.addEventListener("input", () => {
+      const v = parseInt(bgVolume.value, 10);
+      bgAudio.volume = v / 100;
+      bgVolumeVal.textContent = `${v}%`;
+
+      bgMusicEnabled = v > 0;
+      if (v > 0) {
+        if (bgAudio.paused) startBgAudio();
+        bgAudio.muted = false;
+        btnBgMute.textContent = "🔊";
+      }
+      updateBgBtn();
+    });
+
+    // Botón de silencio dentro del panel (guarda el volumen previo)
+    let lastVolume = 40;
+    btnBgMute.addEventListener("click", () => {
+      if (bgAudio.muted) {
+        bgAudio.muted = false;
+        bgVolume.value = lastVolume;
+        bgAudio.volume = lastVolume / 100;
+        bgVolumeVal.textContent = `${lastVolume}%`;
+        btnBgMute.textContent = "🔊";
+        startBgAudio();
+      } else {
+        lastVolume = parseInt(bgVolume.value, 10) || lastVolume;
+        bgAudio.muted = true;
+        bgAudio.volume = 0;
+        bgVolume.value = 0;
+        bgVolumeVal.textContent = "0%";
+        btnBgMute.textContent = "🔇";
+      }
+      updateBgBtn();
+    });
+
+    // Cerrar el panel al pulsar fuera de él
+    document.addEventListener("click", (e) => {
+      if (!bgPanelOpen) return;
+      if (bgVolumePanel.contains(e.target) || btnBgMusic.contains(e.target))
+        return;
+      openBgPanel(false);
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && bgPanelOpen) openBgPanel(false);
+    });
+
+    // Clic en cualquier párrafo -> reproduce su bloque
+    reader.addEventListener("click", (e) => {
+      const block = e.target.closest(".story-block");
+      if (!block) return;
+      const i = parseInt(block.dataset.index, 10);
+
+      // Si ya se está reproduciendo este mismo bloque, hacer pausa
+      if (currentIndex === i && !audioEl.paused) {
+        audioEl.pause();
+        isPlaying = false;
+        updatePlayBtn();
+        return;
+      }
+
+      playIndex(i);
+    });
+
+    // Barra de progreso (arrastre para buscar)
+    progress.addEventListener("mousedown", () => {
+      dragging = true;
+    });
+    window.addEventListener("mouseup", () => {
+      dragging = false;
+    });
+    progress.addEventListener("input", (e) => {
+      if (!dragging) return;
+      audioEl.currentTime = parseFloat(e.target.value);
+    });
+    audioEl.addEventListener("timeupdate", () => {
+      if (!dragging) updateUI();
+    });
+
+    // Avance automático al terminar un audio (modo continuo)
+    audioEl.addEventListener("ended", () => {
+      if (currentIndex < blocks.length - 1) {
+        next();
+      } else {
+        isPlaying = false;
+        userStarted = true;
+        updatePlayBtn();
+        clearHighlight();
+        updateUI();
+      }
+    });
+
+    // Manejo de errores si falta un archivo de audio (onerror)
+    audioEl.addEventListener("error", () => {
+      console.error(
+        "Audio no disponible:",
+        audioEl.error ? audioEl.error.message : "desconocido"
+      );
+      statusText.textContent = "Audio no disponible";
+      statusText.classList.remove("hidden", "text-slate-500");
+      statusText.classList.add("text-red-400");
+
+      // Saltar al siguiente bloque tras un aviso breve, sin romper la página
+      setTimeout(() => {
+        statusText.textContent = "—";
+        statusText.classList.remove("text-red-400");
+        statusText.classList.add("text-slate-500");
+
+        if (currentIndex < blocks.length - 1) {
+          next();
+        } else {
+          isPlaying = false;
+          userStarted = true;
+          updatePlayBtn();
+          clearHighlight();
+          updateUI();
+        }
+      }, 1200);
+    });
+
+    audioEl.addEventListener("canplay", () => {
+      statusText.textContent = "—";
+      statusText.classList.remove("text-red-400");
+      statusText.classList.add("text-slate-500");
+    });
+
+    /* ------------------------------------------------------------------ */
+    /*  INICIALIZACIÓN                                                    */
+    /* ------------------------------------------------------------------ */
+    setupBgAudio();
+    setSrc(0);
+    updateUI();
+
+    // Botón superior "Controles": vuelve al inicio de la lectura
+    document.getElementById("menuBtn").addEventListener("click", () => {
+      const first = document.getElementById("block-0");
+      if (first) first.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  </script>
+</body>
+</html>
